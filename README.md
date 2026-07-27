@@ -19,12 +19,16 @@ Sample: **300 monthly observations, May 2001 – April 2026.**
 Cleaning.ipynb        Python/pandas — builds Data/DATOS.csv from the four raw sources
 Pipeline.R            R — the full econometric pipeline (Sections 0–8)
 Data/
-  Microdatos_1999_01.csv   Banxico expectations survey microdata, 1999–2019 (~188 MB)
-  Microdatos_2020_01.csv   Banxico expectations survey microdata, 2020–2026 (~172 MB)
-  TIIE_Banxico.xlsx        28-day TIIE, daily
-  BanxicoInflacion.csv     Annual headline inflation, monthly
-  DATOS.csv                Analysis dataset produced by Cleaning.ipynb
+  TIIE_Banxico.xlsx        28-day TIIE, daily                          — committed
+  BanxicoInflacion.csv     Annual headline inflation, monthly          — committed
+  DATOS.csv                Analysis dataset produced by Cleaning.ipynb — committed
+  Microdatos_1999_01.csv   Survey microdata, 1999–2019 (188 MB)  — NOT committed, see below
+  Microdatos_2020_01.csv   Survey microdata, 2020–2026 (172 MB)  — NOT committed, see below
 ```
+
+The two microdata files are 188 MB and 172 MB, over GitHub's 100 MB per-file limit, so they
+are not in this repository. **You only need them to re-run `Cleaning.ipynb`.** To reproduce the
+econometrics, `Data/DATOS.csv` is committed and `Pipeline.R` runs against it directly.
 
 ## Data sources
 
@@ -36,11 +40,49 @@ All three series come from Banco de México:
 | Inflation expectations (survey microdata) | [Encuesta de Expectativas](https://www.banxico.org.mx/EncuestaExpectativasWeb/) |
 | TIIE, 28 days | [SIE, cuadro CF101](https://www.banxico.org.mx/SieInternet/consultarDirectorioInternetAction.do?accion=consultarCuadro&idCuadro=CF101&sector=18&locale=es) |
 
+## Getting the survey microdata
+
+Skip this section unless you want to re-run `Cleaning.ipynb`. Everything else in the repo works
+without it.
+
+The data come from the *Encuesta sobre las Expectativas de los Especialistas en Economía del
+Sector Privado*. Banxico publishes it as analyst-level microdata split into two blocks, one
+starting January 1999 and one starting January 2020.
+
+1. Open the [Encuesta de Expectativas portal](https://www.banxico.org.mx/EncuestaExpectativasWeb/).
+2. Find the microdata download (*microdatos*) and download **both** blocks as CSV — the
+   1999-onward file and the 2020-onward file. Banxico serves them under names of the form
+   `Microdatos_1999_01` and `Microdatos_2020_01`.
+3. Put them in `Data/` with exactly these names, which `Cleaning.ipynb` hard-codes:
+
+```
+Data/Microdatos_1999_01.csv
+Data/Microdatos_2020_01.csv
+```
+
+Check you have the right files before running the notebook. Both are **latin-1** encoded (the
+notebook passes `encoding='latin-1'`; UTF-8 will fail on the accented column values) and carry
+these columns:
+
+```
+NombreAbsolutoCorto, NombreRelativoCorto, NombreAbsolutoLargo,
+NombreRelativoLargo, IdAnalista, Dato, FechaEncuesta
+```
+
+The notebook keeps only rows where `NombreRelativoCorto == "infgentmas1"`, which is 10,878 rows
+across both files for surveys through April 2026 — a useful sanity check that the download is
+complete. Banxico adds a survey each month, so a fresher download yields more rows and a longer
+sample than the n = 300 reported here.
+
+The other two raw inputs (`TIIE_Banxico.xlsx`, `BanxicoInflacion.csv`) are committed, so you do
+not need to re-download them from SIE.
+
 ---
 
 ## Stage 1 — Data preparation (`Cleaning.ipynb`)
 
-Run this first; it writes `Data/DATOS.csv`, which `Pipeline.R` consumes.
+Run this first; it writes `Data/DATOS.csv`, which `Pipeline.R` consumes. Requires the two
+microdata files — see [Getting the survey microdata](#getting-the-survey-microdata).
 
 **Expectations.** The two microdata files are concatenated and filtered to
 `NombreRelativoCorto == "infgentmas1"` — *"Inflación general al cierre del siguiente año (año t+1)"*.
@@ -209,9 +251,12 @@ the DL/ADL/ARDL family — but only for models that actually made the top 5, gat
 
 ## Running the project
 
-**Stage 1 — Python.** Requires `pandas`, `numpy`, `matplotlib`, and `openpyxl` (for the TIIE
-`.xlsx`). Run `Cleaning.ipynb` top to bottom from the repository root; it writes
-`Data/DATOS.csv`. Skip this if you just want to reproduce the models — `DATOS.csv` is committed.
+**Stage 1 — Python.** Optional. Requires `pandas`, `numpy`, `matplotlib`, `openpyxl` (for the
+TIIE `.xlsx`), and the two microdata files downloaded into `Data/` as described in
+[Getting the survey microdata](#getting-the-survey-microdata). Run `Cleaning.ipynb` top to bottom
+from the repository root; it overwrites `Data/DATOS.csv`. **Skip this if you just want to
+reproduce the models** — `DATOS.csv` is committed, so you can go straight to Stage 2 with no
+downloads at all.
 
 **Stage 2 — R.** From the repository root (paths in the script are repo-relative, so do not
 `setwd` elsewhere):
