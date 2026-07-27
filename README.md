@@ -268,6 +268,3 @@ Rscript Pipeline.R
 Section 0 installs any missing packages from CRAN on first run. Expect a long runtime: the
 script fits four independent rolling windows of 100 steps each, and the SARIMA and VAR loops
 refit a full model at every step.
-
-Full discussion, figures and the econometric argument behind each specification are in
-`Reporte_Eco2.odt`.
